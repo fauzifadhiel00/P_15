@@ -1,0 +1,374 @@
+{% extends "tanaman/base.html" %}
+{% load humanize %}
+
+{% block title %}Rekomendasi Tanaman | AgroRekomendasi{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4 no-print">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Rekomendasi Tanaman Pertanian</h1>
+        <p class="text-muted mb-0 small">Pilih kondisi lahan secara kualitatif atau sesuaikan angka hasil uji lab untuk prediksi Random Forest.</p>
+    </div>
+    {% if prediction %}
+    <div class="d-flex gap-2">
+        <button type="button" class="btn btn-agro-outline" onclick="window.print()">Cetak Hasil</button>
+        <a href="{% url 'tanaman:rekomendasi' %}" class="btn btn-agro-outline">Reset Form</a>
+    </div>
+    {% endif %}
+</div>
+
+<div class="row g-4">
+    <!-- Kolom Kiri: Formulir Progressive Disclosure -->
+    <div class="col-12 col-lg-6 no-print">
+        <div class="surface-card">
+            <h2 class="h6 fw-bold mb-3">Parameter Kondisi Lahan &amp; Iklim</h2>
+
+            <!-- Tombol Preset Profil Lahan (Nilai Median Dataset Kaggle) -->
+            <div class="mb-3 pb-3 border-bottom">
+                <div class="small fw-semibold mb-1">Preset Profil Lahan (Nilai Median Dataset Kaggle)</div>
+                <p class="text-muted mb-2" style="font-size: 0.78rem;">
+                    Angka preset diambil dari nilai median aktual profil agroklimat masing-masing komoditas pada dataset primer.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    {% for key, preset in presets.items %}
+                    <button type="button" class="btn btn-agro-outline btn-sm preset-btn" data-preset="{{ key }}" aria-pressed="false">
+                        {{ preset.label }}
+                    </button>
+                    {% endfor %}
+                </div>
+                <div id="presetLiveStatus" class="small text-muted mt-2" aria-live="polite"></div>
+            </div>
+
+            <form method="post" id="rekomendasiForm" novalidate>
+                {% csrf_token %}
+
+                {% if form.errors %}
+                <div class="alert alert-danger py-2 small" role="alert">
+                    Mohon periksa kembali nilai input yang dimasukkan. Pastikan seluruh angka berada pada rentang wajar.
+                </div>
+                {% endif %}
+
+                <div class="mb-3">
+                    <label for="{{ form.nama_lahan.id_for_label }}" class="form-label small fw-semibold">{{ form.nama_lahan.label }}</label>
+                    {{ form.nama_lahan }}
+                    {% if form.nama_lahan.errors %}
+                        <div class="text-danger small mt-1">{{ form.nama_lahan.errors.0 }}</div>
+                    {% endif %}
+                </div>
+
+                <!-- Pemilih Kategori Ramah Awam -->
+                <div class="row g-3 mb-3">
+                    <div class="col-12 col-sm-6">
+                        <label for="{{ form.kategori_kesuburan.id_for_label }}" class="form-label small fw-semibold">{{ form.kategori_kesuburan.label }}</label>
+                        <select id="{{ form.kategori_kesuburan.id_for_label }}" name="kategori_kesuburan" class="form-select category-selector" data-target="npk">
+                            {% for val, text in form.kategori_kesuburan.field.choices %}
+                                <option value="{{ val }}" {% if form.kategori_kesuburan.value == val or not form.kategori_kesuburan.value and val == 'sedang' %}selected{% endif %}>{{ text }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <label for="{{ form.kategori_suhu.id_for_label }}" class="form-label small fw-semibold">{{ form.kategori_suhu.label }}</label>
+                        <select id="{{ form.kategori_suhu.id_for_label }}" name="kategori_suhu" class="form-select category-selector" data-target="suhu">
+                            {% for val, text in form.kategori_suhu.field.choices %}
+                                <option value="{{ val }}" {% if form.kategori_suhu.value == val or not form.kategori_suhu.value and val == 'hangat' %}selected{% endif %}>{{ text }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <label for="{{ form.kategori_kelembapan.id_for_label }}" class="form-label small fw-semibold">{{ form.kategori_kelembapan.label }}</label>
+                        <select id="{{ form.kategori_kelembapan.id_for_label }}" name="kategori_kelembapan" class="form-select category-selector" data-target="kelembapan">
+                            {% for val, text in form.kategori_kelembapan.field.choices %}
+                                <option value="{{ val }}" {% if form.kategori_kelembapan.value == val or not form.kategori_kelembapan.value and val == 'sedang' %}selected{% endif %}>{{ text }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <label for="{{ form.kategori_ph.id_for_label }}" class="form-label small fw-semibold">{{ form.kategori_ph.label }}</label>
+                        <select id="{{ form.kategori_ph.id_for_label }}" name="kategori_ph" class="form-select category-selector" data-target="ph">
+                            {% for val, text in form.kategori_ph.field.choices %}
+                                <option value="{{ val }}" {% if form.kategori_ph.value == val or not form.kategori_ph.value and val == 'netral' %}selected{% endif %}>{{ text }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label for="{{ form.kategori_hujan.id_for_label }}" class="form-label small fw-semibold">{{ form.kategori_hujan.label }}</label>
+                        <select id="{{ form.kategori_hujan.id_for_label }}" name="kategori_hujan" class="form-select category-selector" data-target="hujan">
+                            {% for val, text in form.kategori_hujan.field.choices %}
+                                <option value="{{ val }}" {% if form.kategori_hujan.value == val or not form.kategori_hujan.value and val == 'peralihan' %}selected{% endif %}>{{ text }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Mode Lanjutan (Collapsible Accordion Tersembunyi Default) -->
+                <div class="accordion mb-4" id="advancedNumericAccordion">
+                    <div class="accordion-item border" style="border-color: var(--color-border); border-radius: 8px; overflow: hidden;">
+                        <h3 class="accordion-header">
+                            <button class="accordion-button collapsed bg-light text-dark fw-semibold small" type="button" data-bs-toggle="collapse" data-bs-target="#collapseNumericFields" aria-expanded="false" aria-controls="collapseNumericFields">
+                                Sesuaikan Angka Detail (Uji Lab / Penyuluh)
+                            </button>
+                        </h3>
+                        <div id="collapseNumericFields" class="accordion-collapse collapse" data-bs-parent="#advancedNumericAccordion">
+                            <div class="accordion-body">
+                                <div class="row g-3">
+                                    <div class="col-4">
+                                        <label for="{{ form.nitrogen.id_for_label }}" class="form-label small">N (0-200)</label>
+                                        {{ form.nitrogen }}
+                                    </div>
+                                    <div class="col-4">
+                                        <label for="{{ form.fosfor.id_for_label }}" class="form-label small">P (0-200)</label>
+                                        {{ form.fosfor }}
+                                    </div>
+                                    <div class="col-4">
+                                        <label for="{{ form.kalium.id_for_label }}" class="form-label small">K (0-250)</label>
+                                        {{ form.kalium }}
+                                    </div>
+                                    <div class="col-6">
+                                        <label for="{{ form.suhu.id_for_label }}" class="form-label small">Suhu (°C)</label>
+                                        {{ form.suhu }}
+                                    </div>
+                                    <div class="col-6">
+                                        <label for="{{ form.kelembapan.id_for_label }}" class="form-label small">Kelembapan (%)</label>
+                                        {{ form.kelembapan }}
+                                    </div>
+                                    <div class="col-6">
+                                        <label for="{{ form.ph.id_for_label }}" class="form-label small">pH (3.0-10.0)</label>
+                                        {{ form.ph }}
+                                    </div>
+                                    <div class="col-6">
+                                        <label for="{{ form.curah_hujan.id_for_label }}" class="form-label small">Curah Hujan (mm)</label>
+                                        {{ form.curah_hujan }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-agro-primary flex-grow-1">Analisis Kesesuaian Tanaman</button>
+                    <a href="{% url 'tanaman:rekomendasi' %}" class="btn btn-agro-outline">Reset</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Kolom Kanan: Output Prediksi atau Empty State -->
+    <div class="col-12 col-lg-6">
+        {% if prediction %}
+        <div class="surface-card h-100">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-3 pb-3 border-bottom">
+                <div>
+                    <div class="metric-label">Rekomendasi Komoditas Utama</div>
+                    <h2 class="h2 fw-bold mb-1" style="color: var(--color-primary);">{{ prediction.top_crop.label_id }}</h2>
+                    <span class="small text-muted">Kelas Model: {{ prediction.top_crop.label }}</span>
+                </div>
+                <div class="text-end">
+                    <span class="pill-badge pill-primary tabular-nums">
+                        <span class="status-dot"></span>
+                        Keyakinan {{ prediction.top_crop.probability }}% ({{ prediction.confidence_level }})
+                    </span>
+                    <div class="mt-2">
+                        <span class="pill-badge pill-{{ prediction.ph_status.status }}">
+                            pH {{ prediction.ph_status.label }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Horizontal Bar Chart Top 3 Probabilitas -->
+            <div class="mb-4">
+                <h3 class="h6 fw-bold mb-2">Perbandingan Probabilitas Top 3 Komoditas</h3>
+                <div style="position: relative; height: 170px;">
+                    <canvas id="top3ProbChart" aria-label="Grafik probabilitas 3 komoditas teratas" role="img"></canvas>
+                </div>
+            </div>
+
+            <!-- Catatan Klasifikasi Curah Hujan -->
+            <div class="p-3 rounded border {% if prediction.rainfall_note.level == 'warning' %}bg-warning-subtle{% else %}bg-light{% endif %}" style="border-color: var(--color-border) !important;">
+                <div class="d-flex align-items-center gap-2 fw-semibold small mb-1" style="{% if prediction.rainfall_note.level == 'warning' %}color: var(--color-warning);{% endif %}">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                        <line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                    <span>{{ prediction.rainfall_note.category }}</span>
+                </div>
+                <p class="small mb-0 text-dark">{{ prediction.rainfall_note.advice }}</p>
+            </div>
+        </div>
+        {% else %}
+        <!-- Empty State Informatif -->
+        <div class="surface-card h-100 d-flex align-items-center justify-content-center">
+            <div class="empty-state-box w-100">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#71717A" stroke-width="1.6" class="mb-3" aria-hidden="true">
+                    <path d="M12 22v-9"></path><path d="M12 13c-4.5 0-8-3.5-8-8 4.5 0 8 3.5 8 8Z"></path>
+                    <path d="M12 13c4.5 0 8-3.5 8-8-4.5 0-8 3.5-8 8Z"></path>
+                </svg>
+                <h2 class="h6 fw-bold mb-2">Belum Ada Hasil Analisis</h2>
+                <p class="small text-muted mb-3">
+                    Isi nama lahan, pilih kondisi tanah dan iklim pada formulir di samping (atau gunakan tombol Preset Profil Lahan), lalu klik <strong>Analisis Kesesuaian Tanaman</strong>.
+                </p>
+                <div class="text-start small text-muted mx-auto" style="max-width: 340px;">
+                    <div>1. Pilih kondisi kategori untuk pengisian cepat.</div>
+                    <div>2. Buka panel detail jika memiliki hasil uji lab NPK/pH.</div>
+                    <div>3. Klik <strong>Cetak Hasil</strong> untuk menyimpan laporan prediksi.</div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const presets = {{ presets_json|safe }};
+
+    // Referensi 7 input numerik asli di dalam accordion
+    const fieldN = document.getElementById("id_nitrogen");
+    const fieldP = document.getElementById("id_fosfor");
+    const fieldK = document.getElementById("id_kalium");
+    const fieldSuhu = document.getElementById("id_suhu");
+    const fieldHum = document.getElementById("id_kelembapan");
+    const fieldPh = document.getElementById("id_ph");
+    const fieldRain = document.getElementById("id_curah_hujan");
+
+    // Pemetaan kategori bahasa sehari-hari ke angka representatif
+    const categoryMap = {
+        npk: {
+            rendah: { N: 20, P: 25, K: 20 },
+            sedang: { N: 55, P: 50, K: 45 },
+            tinggi: { N: 95, P: 75, K: 60 }
+        },
+        suhu: {
+            sejuk: 19.5,
+            hangat: 25.0,
+            panas: 31.0
+        },
+        kelembapan: {
+            kering: 40.0,
+            sedang: 65.0,
+            lembap: 84.0
+        },
+        ph: {
+            asam: 5.4,
+            netral: 6.5,
+            basa: 7.7
+        },
+        hujan: {
+            kemarau: 65.0,
+            peralihan: 145.0,
+            hujan: 245.0
+        }
+    };
+
+    // Sinkronisasi perubahan kategori -> input numerik lanjutan
+    const presetButtons = document.querySelectorAll(".preset-btn");
+    const presetLiveStatus = document.getElementById("presetLiveStatus");
+
+    document.querySelectorAll(".category-selector").forEach((selectEl) => {
+        selectEl.addEventListener("change", function () {
+            presetButtons.forEach((b) => b.setAttribute("aria-pressed", "false"));
+            const target = this.dataset.target;
+            const val = this.value;
+            if (target === "npk" && categoryMap.npk[val]) {
+                fieldN.value = categoryMap.npk[val].N;
+                fieldP.value = categoryMap.npk[val].P;
+                fieldK.value = categoryMap.npk[val].K;
+            } else if (target === "suhu") {
+                fieldSuhu.value = categoryMap.suhu[val];
+            } else if (target === "kelembapan") {
+                fieldHum.value = categoryMap.kelembapan[val];
+            } else if (target === "ph") {
+                fieldPh.value = categoryMap.ph[val];
+            } else if (target === "hujan") {
+                fieldRain.value = categoryMap.hujan[val];
+            }
+            if (presetLiveStatus) {
+                presetLiveStatus.textContent = "Parameter numerik pada panel detail telah disinkronkan.";
+            }
+        });
+    });
+
+    // Sinkronisasi tombol Preset Profil Lahan -> input numerik & dropdown kategori
+    presetButtons.forEach((btn) => {
+        btn.addEventListener("click", function () {
+            const p = presets[this.dataset.preset];
+            if (!p) return;
+
+            presetButtons.forEach((b) => b.setAttribute("aria-pressed", "false"));
+            this.setAttribute("aria-pressed", "true");
+
+            fieldN.value = p.N;
+            fieldP.value = p.P;
+            fieldK.value = p.K;
+            fieldSuhu.value = p.temperature;
+            fieldHum.value = p.humidity;
+            fieldPh.value = p.ph;
+            fieldRain.value = p.rainfall;
+
+            // Sesuaikan tampilan kategori agar konsisten dengan nilai preset
+            document.getElementById("id_kategori_suhu").value =
+                p.temperature < 22 ? "sejuk" : (p.temperature > 28 ? "panas" : "hangat");
+            document.getElementById("id_kategori_kelembapan").value =
+                p.humidity < 50 ? "kering" : (p.humidity > 75 ? "lembap" : "sedang");
+            document.getElementById("id_kategori_ph").value =
+                p.ph < 6.0 ? "asam" : (p.ph > 7.2 ? "basa" : "netral");
+            document.getElementById("id_kategori_hujan").value =
+                p.rainfall < 100 ? "kemarau" : (p.rainfall > 200 ? "hujan" : "peralihan");
+            document.getElementById("id_kategori_kesuburan").value =
+                p.N >= 75 ? "tinggi" : (p.N < 35 ? "rendah" : "sedang");
+
+            if (presetLiveStatus) {
+                presetLiveStatus.textContent = p.label + " diterapkan (N:" + p.N + ", P:" + p.P + ", K:" + p.K + ", pH:" + p.ph + ", Hujan:" + p.rainfall + " mm).";
+            }
+        });
+    });
+
+    {% if prediction %}
+    // Horizontal Bar Chart Top 3 Probabilitas
+    const top3Labels = {{ top3_labels_json|safe }};
+    const top3Probs = {{ top3_probs_json|safe }};
+    new Chart(document.getElementById("top3ProbChart"), {
+        type: "bar",
+        data: {
+            labels: top3Labels,
+            datasets: [{
+                label: "Probabilitas (%)",
+                data: top3Probs,
+                backgroundColor: ["#2C4A3E", "#D4D4D8", "#D4D4D8"],
+                borderRadius: 4,
+                barThickness: 22
+            }]
+        },
+        options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: (ctx) => ctx.raw + "%"
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    min: 0,
+                    max: 100,
+                    grid: { color: "#E4E4E7" },
+                    ticks: { color: "#71717A", callback: (v) => v + "%" }
+                },
+                y: {
+                    grid: { display: false },
+                    ticks: { color: "#18181B", font: { weight: "600" } }
+                }
+            }
+        }
+    });
+    {% endif %}
+});
+</script>
+{% endblock %}

@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AgroRekomendasi | Sistem Rekomendasi Tanaman{% endblock %}</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Google Fonts: Plus Jakarta Sans untuk keterbacaan analitik agronomi -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Token Desain Utama mengacu pada design.md */
+        :root {
+            --color-active-dark: #18181B;
+            --color-primary: #2C4A3E;
+            --color-primary-hover: #21382F;
+            --color-secondary-sage: #52796F;
+            --color-primary-soft: #EBF2EE;
+            --color-bg-body: #F4F4F5;
+            --color-bg-surface: #FFFFFF;
+            --color-border: #E4E4E7;
+            --color-text-main: #18181B;
+            --color-text-muted: #71717A;
+            --color-warning: #9A5B13;
+            --color-warning-bg: #FEF3C7;
+            --color-danger: #B91C1C;
+            --color-danger-bg: #FEE2E2;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            background-color: var(--color-bg-body);
+            color: var(--color-text-main);
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        .skip-link {
+            position: absolute;
+            top: -48px;
+            left: 1rem;
+            background-color: var(--color-active-dark);
+            color: #FFFFFF;
+            padding: 0.6rem 1rem;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            z-index: 1080;
+            text-decoration: none;
+        }
+
+        .skip-link:focus {
+            top: 0.75rem;
+        }
+
+        a, button, summary, select, input[type="radio"], input[type="checkbox"], label[for] {
+            cursor: pointer;
+        }
+
+        input, select, textarea {
+            scroll-margin-top: 5rem;
+            scroll-margin-bottom: 5rem;
+        }
+
+        a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, .accordion-button:focus-visible {
+            outline: 2px solid var(--color-primary) !important;
+            outline-offset: 2px !important;
+            box-shadow: none !important;
+        }
+
+        .text-muted {
+            color: #52525B !important;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                transition-duration: 0.01ms !important;
+                animation-duration: 0.01ms !important;
+            }
+        }
+
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Tata Letak Shell Aplikasi */
+        .app-shell {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .app-sidebar {
+            width: 264px;
+            flex-shrink: 0;
+            background-color: var(--color-bg-surface);
+            border-right: 1px solid var(--color-border);
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem 1rem;
+        }
+
+        .brand-box {
+            padding: 0 0.75rem 1.25rem;
+            border-bottom: 1px solid var(--color-border);
+            margin-bottom: 1.25rem;
+        }
+
+        .brand-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--color-text-main);
+            letter-spacing: -0.02em;
+            margin: 0;
+        }
+
+        .brand-subtitle {
+            font-size: 0.78rem;
+            color: var(--color-text-muted);
+            margin: 0.2rem 0 0;
+        }
+
+        .nav-group-label {
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--color-text-muted);
+            padding: 0 0.75rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .sidebar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            min-height: 44px;
+            padding: 0.625rem 0.75rem;
+            border-radius: 8px;
+            color: var(--color-text-muted);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .sidebar-link:hover {
+            background-color: #F4F4F5;
+            color: var(--color-text-main);
+        }
+
+        .sidebar-link.active {
+            background-color: var(--color-active-dark);
+            color: #FFFFFF;
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding: 1rem 0.75rem 0;
+            border-top: 1px solid var(--color-border);
+            font-size: 0.78rem;
+            color: var(--color-text-muted);
+        }
+
+        .app-main {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .mobile-topbar {
+            display: none;
+            background-color: var(--color-bg-surface);
+            border-bottom: 1px solid var(--color-border);
+            padding: 0.75rem 1rem;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 1.75rem 2rem;
+            max-width: 1320px;
+            width: 100%;
+        }
+
+        /* Kartu & Permukaan Bersih */
+        .surface-card {
+            background-color: var(--color-bg-surface);
+            border: 1px solid var(--color-border);
+            border-radius: 10px;
+            padding: 1.25rem;
+        }
+
+        .metric-label {
+            font-size: 0.82rem;
+            color: var(--color-text-muted);
+            font-weight: 500;
+            margin-bottom: 0.35rem;
+        }
+
+        .metric-value {
+            font-size: 1.65rem;
+            font-weight: 700;
+            color: var(--color-text-main);
+            line-height: 1.2;
+        }
+
+        .metric-caption {
+            font-size: 0.78rem;
+            color: var(--color-text-muted);
+            margin-top: 0.35rem;
+        }
+
+        /* Tombol Utama & Sekunder */
+        .btn-agro-primary {
+            background-color: var(--color-primary);
+            border-color: var(--color-primary);
+            color: #FFFFFF;
+            min-height: 44px;
+            font-weight: 600;
+            padding: 0.55rem 1.15rem;
+            border-radius: 8px;
+        }
+
+        .btn-agro-primary:hover, .btn-agro-primary:focus {
+            background-color: var(--color-primary-hover);
+            border-color: var(--color-primary-hover);
+            color: #FFFFFF;
+        }
+
+        .btn-agro-outline {
+            background-color: #FFFFFF;
+            border: 1px solid var(--color-border);
+            color: var(--color-text-main);
+            min-height: 44px;
+            font-weight: 500;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+        }
+
+        .btn-agro-outline:hover {
+            background-color: #F4F4F5;
+            border-color: #D4D4D8;
+            color: var(--color-text-main);
+        }
+
+        .btn-agro-outline[aria-pressed="true"] {
+            background-color: var(--color-primary-soft);
+            border-color: var(--color-primary);
+            color: var(--color-primary);
+            font-weight: 600;
+        }
+
+        .btn-agro-primary:active, .btn-agro-outline:active {
+            transform: translateY(1px);
+        }
+
+        /* Pill Badge Status */
+        .pill-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.25rem 0.7rem;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+
+        .pill-primary {
+            background-color: var(--color-primary-soft);
+            color: var(--color-primary);
+        }
+
+        .pill-warning {
+            background-color: var(--color-warning-bg);
+            color: var(--color-warning);
+        }
+
+        .pill-danger {
+            background-color: var(--color-danger-bg);
+            color: var(--color-danger);
+        }
+
+        .pill-neutral {
+            background-color: #F4F4F5;
+            color: var(--color-text-main);
+            border: 1px solid var(--color-border);
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            display: inline-block;
+            background-color: currentColor;
+        }
+
+        /* Tabel Bersih */
+        .table-clean thead th {
+            background-color: var(--color-bg-body);
+            color: #52525B;
+            font-size: 0.78rem;
+            font-weight: 600;
+            border-bottom: 1px solid var(--color-border);
+            padding: 0.75rem 0.85rem;
+        }
+
+        .table-clean tbody td {
+            padding: 0.75rem 0.85rem;
+            border-bottom: 1px solid var(--color-border);
+            vertical-align: middle;
+            font-size: 0.88rem;
+        }
+
+        /* Sub-Tab Garis Bawah */
+        .underline-tabs {
+            display: flex;
+            gap: 1.5rem;
+            border-bottom: 1px solid var(--color-border);
+            margin-bottom: 1.5rem;
+            overflow-x: auto;
+        }
+
+        .underline-tab-link {
+            padding: 0.75rem 0.25rem;
+            min-height: 44px;
+            text-decoration: none;
+            color: var(--color-text-muted);
+            font-weight: 500;
+            font-size: 0.92rem;
+            border-bottom: 2px solid transparent;
+            white-space: nowrap;
+        }
+
+        .underline-tab-link:hover {
+            color: var(--color-text-main);
+        }
+
+        .underline-tab-link.active {
+            color: var(--color-text-main);
+            font-weight: 600;
+            border-bottom-color: var(--color-active-dark);
+        }
+
+        /* Empty State */
+        .empty-state-box {
+            border: 1.5px dashed #D4D4D8;
+            border-radius: 10px;
+            padding: 2.25rem 1.5rem;
+            text-align: center;
+            background-color: #FAFAFA;
+        }
+
+        /* Responsif Mobile */
+        @media (max-width: 991.98px) {
+            .app-sidebar {
+                display: none;
+            }
+            .mobile-topbar {
+                display: flex;
+            }
+            .main-content {
+                padding: 1.25rem 1rem;
+            }
+        }
+
+        /* Aturan Cetak (@media print) */
+        @media print {
+            .app-sidebar, .mobile-topbar, .no-print, footer {
+                display: none !important;
+            }
+            body {
+                background-color: #FFFFFF !important;
+            }
+            .main-content {
+                padding: 0 !important;
+                max-width: 100% !important;
+            }
+            .surface-card {
+                border: 1px solid #D4D4D8 !important;
+                break-inside: avoid;
+            }
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+<a href="#main-content" class="skip-link no-print">Langsung ke konten utama</a>
+<div class="app-shell">
+    <!-- Sidebar Desktop -->
+    <aside class="app-sidebar no-print" aria-label="Navigasi Utama">
+        <div class="brand-box">
+            <p class="brand-title">AgroRekomendasi</p>
+        </div>
+
+        <div class="nav-group-label">Menu Analisis</div>
+        <nav class="sidebar-nav">
+            <a href="{% url 'tanaman:rekomendasi' %}" class="sidebar-link {% if active_menu == 'rekomendasi' %}active{% endif %}" {% if active_menu == 'rekomendasi' %}aria-current="page"{% endif %}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 22v-9"></path><path d="M12 13c-4.5 0-8-3.5-8-8 4.5 0 8 3.5 8 8Z"></path>
+                    <path d="M12 13c4.5 0 8-3.5 8-8-4.5 0-8 3.5-8 8Z"></path>
+                </svg>
+                <span>Rekomendasi Tanaman</span>
+            </a>
+            <a href="{% url 'tanaman:evaluasi' %}" class="sidebar-link {% if active_menu == 'evaluasi' %}active{% endif %}" {% if active_menu == 'evaluasi' %}aria-current="page"{% endif %}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line>
+                    <line x1="6" y1="20" x2="6" y2="14"></line>
+                </svg>
+                <span>Evaluasi Model (70:30)</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div>UAS Sistem Cerdas (Modul 9-10)</div>
+        </div>
+    </aside>
+
+    <!-- Area Konten Utama -->
+    <div class="app-main">
+        <!-- Topbar Mobile -->
+        <header class="mobile-topbar no-print">
+            <span class="fw-bold">AgroRekomendasi</span>
+            <button class="btn btn-agro-outline btn-sm" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileNavDrawer" aria-controls="mobileNavDrawer" aria-label="Buka menu navigasi">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+            </button>
+        </header>
+
+        <!-- Offcanvas Mobile -->
+        <div class="offcanvas offcanvas-start no-print" tabindex="-1" id="mobileNavDrawer" aria-labelledby="mobileNavLabel">
+            <div class="offcanvas-header border-bottom">
+                <h5 class="offcanvas-title fw-bold" id="mobileNavLabel">AgroRekomendasi</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Tutup menu"></button>
+            </div>
+            <div class="offcanvas-body">
+                <nav class="sidebar-nav" aria-label="Navigasi Mobile">
+                    <a href="{% url 'tanaman:rekomendasi' %}" class="sidebar-link {% if active_menu == 'rekomendasi' %}active{% endif %}">Rekomendasi Tanaman</a>
+                    <a href="{% url 'tanaman:evaluasi' %}" class="sidebar-link {% if active_menu == 'evaluasi' %}active{% endif %}">Evaluasi Model (70:30)</a>
+                </nav>
+            </div>
+        </div>
+
+        <main id="main-content" class="main-content" tabindex="-1">
+            {% block content %}{% endblock %}
+        </main>
+
+        <footer class="px-4 py-3 border-top bg-white text-muted small no-print">
+            <div class="d-flex flex-wrap justify-content-end gap-2">
+                <span>Sistem Rekomendasi Tanaman Pertanian (Random Forest)</span>
+            </div>
+        </footer>
+    </div>
+</div>
+
+<!-- Bootstrap 5 JS & Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

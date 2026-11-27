@@ -1,0 +1,252 @@
+{% extends "tanaman/base.html" %}
+{% load humanize %}
+
+{% block title %}Evaluasi Model AI (70:30) | AgroRekomendasi{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <h1 class="h3 fw-bold mb-1">Evaluasi Model Random Forest (70:30)</h1>
+    <p class="text-muted mb-0 small">
+        Pengujian terpisah menggunakan {{ report.dataset_info.train_rows|intcomma }} data latih (70%) dan {{ report.dataset_info.test_rows|intcomma }} data uji (30%) secara stratified.
+    </p>
+</div>
+
+<!-- Navigasi Sub-Tab Berbasis Teks dengan Garis Bawah -->
+<nav class="underline-tabs" aria-label="Sub-tab Evaluasi Model">
+    <a href="?tab=metrik" class="underline-tab-link {% if active_tab == 'metrik' %}active{% endif %}">
+        Metrik Evaluasi 70:30
+    </a>
+    <a href="?tab=confusion" class="underline-tab-link {% if active_tab == 'confusion' %}active{% endif %}">
+        Confusion Matrix (22 x 22)
+    </a>
+    <a href="?tab=dataset" class="underline-tab-link {% if active_tab == 'dataset' %}active{% endif %}">
+        Sampel Dataset
+    </a>
+</nav>
+
+{% if active_tab == 'metrik' %}
+<!-- TAB 1: METRIK EVALUASI 70:30 -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="surface-card h-100">
+            <div class="metric-label">Accuracy</div>
+            <div class="metric-value tabular-nums" style="color: var(--color-primary);">{{ report.summary_metrics.accuracy }}%</div>
+            <div class="metric-caption">Ketepatan klasifikasi keseluruhan</div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="surface-card h-100">
+            <div class="metric-label">Precision (Macro / Weighted)</div>
+            <div class="metric-value tabular-nums">{{ report.summary_metrics.precision_macro }}%</div>
+            <div class="metric-caption">Weighted: {{ report.summary_metrics.precision_weighted }}%</div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="surface-card h-100">
+            <div class="metric-label">Recall (Macro / Weighted)</div>
+            <div class="metric-value tabular-nums">{{ report.summary_metrics.recall_macro }}%</div>
+            <div class="metric-caption">Weighted: {{ report.summary_metrics.recall_weighted }}%</div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="surface-card h-100">
+            <div class="metric-label">F1-Score (Macro / Weighted)</div>
+            <div class="metric-value tabular-nums">{{ report.summary_metrics.f1_macro }}%</div>
+            <div class="metric-caption">Weighted: {{ report.summary_metrics.f1_weighted }}%</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-12 col-lg-5">
+        <div class="surface-card h-100">
+            <h2 class="h6 fw-bold mb-1">Feature Importance (7 Parameter)</h2>
+            <p class="small text-muted mb-3">Kontribusi relatif setiap fitur tanah dan iklim terhadap keputusan pohon Random Forest (%).</p>
+            <div style="position: relative; height: 280px;">
+                <canvas id="featureImportanceChart" aria-label="Grafik Feature Importance 7 parameter" role="img"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-7">
+        <div class="surface-card p-0 overflow-hidden h-100">
+            <div class="p-3 border-bottom">
+                <h2 class="h6 fw-bold mb-0">Metrik Evaluasi per Kelas Komoditas (22 Kelas)</h2>
+            </div>
+            <div class="table-responsive" style="max-height: 340px;">
+                <table class="table table-clean mb-0">
+                    <thead>
+                        <tr>
+                            <th>Komoditas</th>
+                            <th class="text-end">Precision</th>
+                            <th class="text-end">Recall</th>
+                            <th class="text-end">F1-Score</th>
+                            <th class="text-end">Support</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in report.per_class_metrics %}
+                        <tr>
+                            <td class="fw-medium">{{ item.label_id }} <span class="text-muted small">({{ item.label }})</span></td>
+                            <td class="text-end tabular-nums">{{ item.precision }}%</td>
+                            <td class="text-end tabular-nums">{{ item.recall }}%</td>
+                            <td class="text-end tabular-nums fw-semibold">{{ item.f1_score }}%</td>
+                            <td class="text-end tabular-nums text-muted">{{ item.support }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% elif active_tab == 'confusion' %}
+<!-- TAB 2: CONFUSION MATRIX 22x22 & TP/TN/FP/FN -->
+<div class="surface-card mb-4">
+    <h2 class="h6 fw-bold mb-1">Confusion Matrix (22 x 22 Kelas)</h2>
+    <p class="small text-muted mb-3">Baris menunjukkan kelas aktual, kolom menunjukkan kelas prediksi. Sel diagonal utama (True Positive) ditandai warna hijau agronomi.</p>
+    <div class="table-responsive">
+        <table class="table table-bordered table-sm mb-0 text-center tabular-nums" style="font-size: 0.72rem;">
+            <thead>
+                <tr class="bg-light">
+                    <th class="text-start" style="min-width: 110px;">Aktual \ Prediksi</th>
+                    {% for cls in report.classes %}
+                        <th title="{{ cls.label_id }}">{{ cls.label|slice:":4" }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in cm_rows %}
+                <tr>
+                    <th class="text-start bg-light fw-semibold">{{ row.label_id }}</th>
+                    {% for cell in row.cells %}
+                        {% if cell.is_diag %}
+                            <td style="background-color: #EBF2EE; color: #2C4A3E; font-weight: 700;">{{ cell.val }}</td>
+                        {% elif cell.val > 0 %}
+                            <td style="background-color: #FEF3C7; color: #9A5B13; font-weight: 600;">{{ cell.val }}</td>
+                        {% else %}
+                            <td class="text-muted">0</td>
+                        {% endif %}
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="surface-card p-0 overflow-hidden">
+    <div class="p-3 border-bottom">
+        <h2 class="h6 fw-bold mb-0">Ringkasan Nilai TP, TN, FP, dan FN per Kelas (Data Uji: {{ report.dataset_info.test_rows }})</h2>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-clean mb-0">
+            <thead>
+                <tr>
+                    <th>Komoditas</th>
+                    <th class="text-end">True Positive (TP)</th>
+                    <th class="text-end">True Negative (TN)</th>
+                    <th class="text-end">False Positive (FP)</th>
+                    <th class="text-end">False Negative (FN)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in report.per_class_metrics %}
+                <tr>
+                    <td class="fw-medium">{{ item.label_id }}</td>
+                    <td class="text-end tabular-nums fw-semibold" style="color: var(--color-primary);">{{ item.tp }}</td>
+                    <td class="text-end tabular-nums text-muted">{{ item.tn }}</td>
+                    <td class="text-end tabular-nums {% if item.fp > 0 %}text-warning fw-semibold{% else %}text-muted{% endif %}">{{ item.fp }}</td>
+                    <td class="text-end tabular-nums {% if item.fn > 0 %}text-danger fw-semibold{% else %}text-muted{% endif %}">{{ item.fn }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% else %}
+<!-- TAB 3: SAMPEL DATASET -->
+<div class="surface-card p-0 overflow-hidden">
+    <div class="p-3 border-bottom">
+        <h2 class="h6 fw-bold mb-1">15 Sampel Bersih Dataset Utama (Crop_recommendation.csv)</h2>
+        <p class="small text-muted mb-0">Total {{ report.dataset_info.total_rows|intcomma }} baris, 7 fitur agroklimat, 22 kelas tanaman.</p>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-clean mb-0">
+            <thead>
+                <tr>
+                    <th>N</th>
+                    <th>P</th>
+                    <th>K</th>
+                    <th>Suhu (°C)</th>
+                    <th>Kelembapan (%)</th>
+                    <th>pH</th>
+                    <th>Curah Hujan (mm)</th>
+                    <th>Label Komoditas</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in report.sample_rows %}
+                <tr>
+                    <td class="tabular-nums">{{ s.N }}</td>
+                    <td class="tabular-nums">{{ s.P }}</td>
+                    <td class="tabular-nums">{{ s.K }}</td>
+                    <td class="tabular-nums">{{ s.temperature }}</td>
+                    <td class="tabular-nums">{{ s.humidity }}</td>
+                    <td class="tabular-nums">{{ s.ph }}</td>
+                    <td class="tabular-nums">{{ s.rainfall }}</td>
+                    <td><span class="pill-badge pill-primary">{{ s.label_id }} ({{ s.label }})</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if active_tab == 'metrik' %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const fiLabels = {{ fi_labels_json|safe }};
+    const fiValues = {{ fi_values_json|safe }};
+    new Chart(document.getElementById("featureImportanceChart"), {
+        type: "bar",
+        data: {
+            labels: fiLabels,
+            datasets: [{
+                label: "Bobot Kepentingan (%)",
+                data: fiValues,
+                backgroundColor: "#2C4A3E",
+                borderRadius: 4,
+                barThickness: 20
+            }]
+        },
+        options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: { label: (ctx) => ctx.raw + "%" }
+                }
+            },
+            scales: {
+                x: {
+                    grid: { color: "#E4E4E7" },
+                    ticks: { color: "#71717A", callback: (v) => v + "%" }
+                },
+                y: {
+                    grid: { display: false },
+                    ticks: { color: "#18181B", font: { weight: "600" } }
+                }
+            }
+        }
+    });
+});
+</script>
+{% endif %}
+{% endblock %}
