@@ -1,12 +1,5 @@
 # Sistem Rekomendasi Tanaman Pertanian Berdasarkan Kondisi Tanah dan Iklim Menggunakan Algoritma Random Forest
 
-**Identitas Proyek:**
-- **Penyusun:** Fadhiel Fauzi Firoos
-- **Keperluan:** UAS Mata Kuliah Kecerdasan Buatan / Sistem Cerdas
-- **Nama Aplikasi:** AgroRekomendasi (berbasis Django & scikit-learn)
-
----
-
 ## 1. Latar Belakang & Masalah yang Diselesaikan
 
 Pemilihan komoditas tanaman pertanian yang tidak sesuai dengan profil nutrisi tanah dan kondisi iklim mikro berisiko menurunkan produktivitas panen, memboroskan pupuk, dan meningkatkan kegagalan tanam. Di lapangan, keputusan pemilihan komoditas sering kali masih mengandalkan intuisi tanpa mempertimbangkan kombinasi tujuh parameter agroklimat secara simultan.
