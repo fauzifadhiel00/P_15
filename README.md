@@ -1,7 +1,7 @@
 # Sistem Rekomendasi Tanaman Pertanian Berdasarkan Kondisi Tanah dan Iklim Menggunakan Algoritma Random Forest
 
 **Identitas Proyek:**
-- **Penyusun:** Fadhiel
+- **Penyusun:** Fadhiel Fauzi Firoos
 - **Keperluan:** UAS Mata Kuliah Kecerdasan Buatan / Sistem Cerdas
 - **Nama Aplikasi:** AgroRekomendasi (berbasis Django & scikit-learn)
 
